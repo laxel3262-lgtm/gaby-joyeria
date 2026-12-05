@@ -1981,18 +1981,32 @@
     "https://script.google.com/macros/s/AKfycbywcQDlOOz4UNpuu0htP3uUA0dcl6O34taNblcnMCa2AJgo7j-WPsVS8k6bHkn8IcH9ew/exec";
 
   let enlaceInicialProcesado = false;
+  // Evita reconstruir las tarjetas si la consulta periódica no trajo cambios.
+  let ultimaVersionProductos = null;
 
   function recibirProductosGaby(datos) {
     if (temporizadorCarga) clearTimeout(temporizadorCarga);
-    productos = Array.isArray(datos) ? datos : [];
+    const nuevosProductos = Array.isArray(datos) ? datos : [];
+    let nuevaVersionProductos;
+    try {
+      nuevaVersionProductos = JSON.stringify(nuevosProductos);
+    } catch (e) {
+      nuevaVersionProductos = null;
+    }
+    const huboCambios = nuevaVersionProductos === null ||
+      nuevaVersionProductos !== ultimaVersionProductos;
+    productos = nuevosProductos;
 
     const idDetalleAbierto =
       productoDetalle && productoDetalle.id
         ? String(productoDetalle.id)
         : "";
 
-    construirCategorias();
-    renderizarProductos();
+    if (huboCambios) {
+      construirCategorias();
+      renderizarProductos();
+      ultimaVersionProductos = nuevaVersionProductos;
+    }
 
     // Si el cliente está viendo el detalle de una pieza,
     // actualiza sus datos sin cerrar la ficha ni mover la pantalla.
@@ -2363,7 +2377,7 @@
 
 
     filtrados.forEach(
-      function(producto) {
+      function(producto, tarjetaIndex) {
 
 
         const tarjeta =
@@ -2402,12 +2416,28 @@
             "foto-producto";
 
 
-          img.src =
-            crearUrlFoto(
-              producto.foto1,
-              700
-            );
+          // Las primeras fotos visibles se priorizan; las demás se cargan al acercarse.
+          img.loading = tarjetaIndex < 4 ? "eager" : "lazy";
+          img.decoding = "async";
+          if (tarjetaIndex < 4) img.fetchPriority = "high";
 
+          const urlFoto = crearUrlFoto(producto.foto1, 700);
+          img.dataset.urlOriginal = urlFoto;
+          img.dataset.reintentos = "0";
+          img.onerror = function() {
+            const intentos = Number(img.dataset.reintentos || 0);
+            if (intentos < 2) {
+              img.dataset.reintentos = String(intentos + 1);
+              setTimeout(function() {
+                if (!img.isConnected) return;
+                img.src = urlFoto + "&reintento=" + Date.now();
+              }, 700 * (intentos + 1));
+            } else {
+              img.classList.add("foto-error");
+              img.alt = "Fotografía temporalmente no disponible";
+            }
+          };
+          img.src = urlFoto;
 
           img.alt =
             producto.nombre ||
