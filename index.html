@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -1234,6 +1235,54 @@
     .mensaje { display:block; width:100%; column-span:all; }
     .producto .nombre { min-height:0; }
     @media (min-width:700px) { .productos { column-count:3; column-gap:12px; } .producto { margin-bottom:12px; } }
+
+
+/* BANNER NAVIDEÑO GABY — agregado visual únicamente */
+.banner-navidad {
+  margin: 14px auto 0;
+  width: calc(100% - 24px);
+  max-width: 956px;
+  padding: 18px 14px 16px;
+  text-align: center;
+  color: #f8eedb;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(214,180,112,.13), transparent 28%),
+    linear-gradient(135deg, #173d2e 0%, #24523d 52%, #173d2e 100%);
+  border: 1px solid rgba(190,153,91,.65);
+  border-radius: 13px;
+  box-shadow: 0 4px 13px rgba(48,38,23,.09);
+}
+.banner-navidad-titulo {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(19px, 4vw, 25px);
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+.banner-navidad-mensaje {
+  margin: 6px 0 0;
+  color: #ead9b9;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.banner-navidad-linea {
+  width: 76px;
+  height: 2px;
+  margin: 11px auto 0;
+  background: linear-gradient(90deg, #c9a96d 0%, #e0c58f 72%, #9c5550 100%);
+  border-radius: 2px;
+}
+@media (max-width: 520px) {
+  .banner-navidad {
+    margin-top: 11px;
+    padding: 15px 10px 13px;
+    border-radius: 11px;
+  }
+  .banner-navidad-titulo { letter-spacing: 1.5px; }
+  .banner-navidad-mensaje { font-size: 10px; }
+}
+/* FIN BANNER NAVIDEÑO */
+
 </style>
 
 </head>
@@ -1310,6 +1359,13 @@
 
 
   </header>
+
+  <!-- Banner navideño GABY: agregado visual únicamente -->
+  <section class="banner-navidad" aria-label="Feliz Navidad">
+    <h2 class="banner-navidad-titulo">FELIZ NAVIDAD</h2>
+    <p class="banner-navidad-mensaje">Que esta temporada brille con momentos especiales</p>
+    <div class="banner-navidad-linea" aria-hidden="true"></div>
+  </section>
 
 
   <!-- ===================================
@@ -3534,7 +3590,9 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&v.classList.contains('activo'))close()});
 })();
 </script>
-  <script data-goatcounter="https://gaby.goatcounter.com/count"
+   <script data-goatcounter="https://gaby.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
+
+
