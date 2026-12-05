@@ -1566,6 +1566,9 @@
   </header>
 
 
+
+
+
   <!-- Campaña visual temporal: Navidad 2026 -->
   <section class="buen-fin-banner" aria-label="Campaña navideña GABY Joyería">
     <div class="buen-fin-etiqueta">Un pretexto para brillar</div>
@@ -1574,6 +1577,7 @@
     <div class="buen-fin-linea" aria-hidden="true"></div>
   </section>
 
+  
   <!-- ===================================
        CONTENIDO
   ==================================== -->
@@ -1965,13 +1969,6 @@
 
   let productoDetalle = null;
 
-  // Conserva la posición del catálogo al entrar y salir de un producto.
-  let posicionCatalogo = 0;
-
-  if ("scrollRestoration" in history) {
-    history.scrollRestoration = "manual";
-  }
-
 
   /* =====================================
      CARGAR PRODUCTOS
@@ -1981,32 +1978,18 @@
     "https://script.google.com/macros/s/AKfycbywcQDlOOz4UNpuu0htP3uUA0dcl6O34taNblcnMCa2AJgo7j-WPsVS8k6bHkn8IcH9ew/exec";
 
   let enlaceInicialProcesado = false;
-  // Evita reconstruir las tarjetas si la consulta periódica no trajo cambios.
-  let ultimaVersionProductos = null;
 
   function recibirProductosGaby(datos) {
     if (temporizadorCarga) clearTimeout(temporizadorCarga);
-    const nuevosProductos = Array.isArray(datos) ? datos : [];
-    let nuevaVersionProductos;
-    try {
-      nuevaVersionProductos = JSON.stringify(nuevosProductos);
-    } catch (e) {
-      nuevaVersionProductos = null;
-    }
-    const huboCambios = nuevaVersionProductos === null ||
-      nuevaVersionProductos !== ultimaVersionProductos;
-    productos = nuevosProductos;
+    productos = Array.isArray(datos) ? datos : [];
 
     const idDetalleAbierto =
       productoDetalle && productoDetalle.id
         ? String(productoDetalle.id)
         : "";
 
-    if (huboCambios) {
-      construirCategorias();
-      renderizarProductos();
-      ultimaVersionProductos = nuevaVersionProductos;
-    }
+    construirCategorias();
+    renderizarProductos();
 
     // Si el cliente está viendo el detalle de una pieza,
     // actualiza sus datos sin cerrar la ficha ni mover la pantalla.
@@ -2377,7 +2360,7 @@
 
 
     filtrados.forEach(
-      function(producto, tarjetaIndex) {
+      function(producto) {
 
 
         const tarjeta =
@@ -2416,28 +2399,12 @@
             "foto-producto";
 
 
-          // Las primeras fotos visibles se priorizan; las demás se cargan al acercarse.
-          img.loading = tarjetaIndex < 4 ? "eager" : "lazy";
-          img.decoding = "async";
-          if (tarjetaIndex < 4) img.fetchPriority = "high";
+          img.src =
+            crearUrlFoto(
+              producto.foto1,
+              700
+            );
 
-          const urlFoto = crearUrlFoto(producto.foto1, 700);
-          img.dataset.urlOriginal = urlFoto;
-          img.dataset.reintentos = "0";
-          img.onerror = function() {
-            const intentos = Number(img.dataset.reintentos || 0);
-            if (intentos < 2) {
-              img.dataset.reintentos = String(intentos + 1);
-              setTimeout(function() {
-                if (!img.isConnected) return;
-                img.src = urlFoto + "&reintento=" + Date.now();
-              }, 700 * (intentos + 1));
-            } else {
-              img.classList.add("foto-error");
-              img.alt = "Fotografía temporalmente no disponible";
-            }
-          };
-          img.src = urlFoto;
 
           img.alt =
             producto.nombre ||
@@ -2673,8 +2640,8 @@
           "click",
           function() {
 
-            // Guardar el punto exacto del catálogo antes de abrir el producto.
-            posicionCatalogo = window.scrollY || window.pageYOffset || 0;
+            // Guardar la posición exacta antes de abrir la joya.
+            const posicionCatalogo = window.scrollY;
 
             history.replaceState(
               {
@@ -2683,7 +2650,7 @@
                 scrollY: posicionCatalogo
               },
               "",
-              window.location.href
+              window.location.pathname
             );
 
             history.pushState(
@@ -2971,7 +2938,7 @@
   }
 
 
-  function mostrarCatalogo(posicion) {
+  function mostrarCatalogo(posicionGuardada) {
 
     productoDetalle = null;
 
@@ -2985,13 +2952,13 @@
     ).style.display =
       "block";
 
-    if (typeof posicion === "number" && Number.isFinite(posicion)) {
-      posicionCatalogo = Math.max(0, posicion);
-    }
+    // Recuperar la posición donde estaba la clienta antes de abrir la joya.
+    const posicion = Number.isFinite(Number(posicionGuardada))
+      ? Math.max(0, Number(posicionGuardada))
+      : 0;
 
-    // Esperar a que el catálogo vuelva a mostrarse antes de restaurar el scroll.
     requestAnimationFrame(function() {
-      window.scrollTo(0, posicionCatalogo);
+      window.scrollTo(0, posicion);
     });
 
   }
@@ -2999,7 +2966,8 @@
 
   function cerrarDetalle() {
 
-    // Si el detalle creó una entrada en el historial, usar el retroceso real.
+    // Si el detalle creó una entrada en el historial,
+    // usar el retroceso real del navegador.
     if (
       history.state &&
       history.state.vista === "detalle"
@@ -3008,12 +2976,13 @@
       return;
     }
 
-    mostrarCatalogo(posicionCatalogo);
+    mostrarCatalogo();
 
   }
 
 
-  // Botón/gesto Atrás de Chrome: detalle -> catálogo, conservando la posición.
+  // Botón/gesto Atrás de Chrome:
+  // detalle -> catálogo, sin cerrar la página.
   window.addEventListener(
     "popstate",
     function(evento) {
@@ -3029,12 +2998,11 @@
         return;
       }
 
-      const posicionGuardada =
-        evento.state && typeof evento.state.scrollY === "number"
+      mostrarCatalogo(
+        evento.state && evento.state.vista === "catalogo"
           ? evento.state.scrollY
-          : posicionCatalogo;
-
-      mostrarCatalogo(posicionGuardada);
+          : 0
+      );
 
     }
   );
